@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Email Assistant Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <style>
+    :root {
+      --main-bg: #171c23;
+      --card1-bg: linear-gradient(120deg, #222944 80%, #244060 100%);
+      --card2-bg: linear-gradient(120deg, #26323d 80%, #314147 100%);
+      --card3-bg: linear-gradient(120deg, #22283a 80%, #3c4765 100%);
+      --card4-bg: linear-gradient(120deg, #27293d 80%, #343756 100%);
+      --accent-blue: #3597f6;
+      --accent-green: #27d17e;
+      --text-main: #f2f6fa;
+      --text-muted: #b0bac7;
+      --card-radius: 1.3rem;
+      --shadow: 0 6px 24px rgba(35,56,105,0.12);
+      --metric-radius: 1.1em;
+      --danger: #e8594a;
+      --header-bg: #1e2331;
+      --badge-bg: #23273a;
+      --badge-blue: #3597f6;
+      --badge-green: #27d17e;
+      --badge-red: #e8594a;
+    }
+
+    body {
+      background: var(--main-bg);
+      color: var(--text-main);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      min-height: 100vh;
+      transition: background 0.25s, color 0.18s;
+    }
+
+    /* Light mode overrides */
+    body.light-mode {
+      --main-bg: #f5f7fa;
+      --header-bg: #fff;
+      --card1-bg: linear-gradient(120deg, #edf2fa 80%, #dbe7fd 100%);
+      --card2-bg: linear-gradient(120deg, #f0f2f6 80%, #e2e8ef 100%);
+      --card3-bg: linear-gradient(120deg, #e9eef9 80%, #d8dee8 100%);
+      --card4-bg: linear-gradient(120deg, #f3f6fa 80%, #dbe6f9 100%);
+      --text-main: #252a33;
+      --text-muted: #616a7b;
+      --badge-bg: #dde6f5;
+    }
+
+    .dashboard-header {
+      background: var(--header-bg);
+      color: var(--text-main);
+      padding: 1.45rem 2rem 1.05rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2223;
+    }
+
+    /* Toggle Button Style */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #888;
+      transition: 0.4s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.4s;
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .slider {
+      background-color: #3597f6;
+    }
+
+    .toggle-switch input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+
+    .main-cards-grid { margin-top: 2.8rem; }
+    .card-modern {
+      min-width: 210px;
+      background: var(--card1-bg);
+      color: var(--text-main);
+      border-radius: var(--card-radius);
+      box-shadow: var(--shadow);
+      padding: 2rem 1.2rem 1.27rem 1.2rem;
+      transition: transform .15s, box-shadow .18s, background .26s;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 255px;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .card-modern.card2 { background: var(--card2-bg);}
+    .card-modern.card3 { background: var(--card3-bg);}
+    .card-modern.card4 { background: var(--card4-bg);}
+    .card-modern:hover {
+      transform: scale(1.035) translateY(-2px);
+      box-shadow: 0 17px 54px #1d2e5432, 0 3px 16px #1e2331a5;
+      z-index: 2;
+    }
+    .icon-large {
+      font-size: 2.45rem;
+      margin-bottom: 1.01rem;
+      margin-top: 0.3rem;
+      display: block;
+      color: var(--accent-blue);
+      filter: drop-shadow(0 2.5px 9px #3597f616);
+    }
+    .card2 .icon-large { color: var(--accent-green);}
+    .card4 .icon-large { color: var(--danger);}
+    .card-title {
+      font-size: 1.12rem;
+      margin-bottom: 0.13rem;
+      font-weight: 600;
+    }
+    .card-metric {
+      background: var(--badge-bg);
+      display: inline-block;
+      border-radius: var(--metric-radius);
+      font-size: 1.01rem;
+      padding: 0.20rem 0.9rem;
+      margin: 0.19rem 0 0.46rem;
+      color: var(--badge-blue);
+      font-weight: 500;
+    }
+    .badge-success   { background: var(--badge-bg)!important; color: var(--badge-green);}
+    .badge-danger    { background: var(--badge-bg)!important; color: var(--badge-red);}
+    .card-desc { font-size: 1.008rem; color: var(--text-muted); }
+    a.text-decoration-none { text-decoration: none!important; }
+    .card-modern:active { transform: scale(1.02) translateY(-1px); }
+
+    @media (min-width: 1200px) {
+      .main-cards-grid .col-lg-6 {max-width: 50%;}
+    }
+    @media (max-width: 900px) {
+      .main-cards-grid {margin-top:2.2rem;}
+      .card-modern { min-width: 48vw;}
+    }
+    @media (max-width: 700px) {
+      .main-cards-grid { row-gap: 1.15rem; }
+      .card-modern { min-width: 99vw; max-width:100vw; margin: 0 auto 1.09rem auto;}
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-header">
+    <h2>
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3597f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:10px;">
+    <path d="M4 4h16a2 2 0 0 1 2 2v2l-10 6L2 8V6a2 2 0 0 1 2-2z"/>
+    <path d="M2 8v10a2 2 0 0 0 2 2h7" />
+    <path d="M22 14l-4 4" />
+    <path d="M18 14l4 4" />
+    <path d="M19 10v.01" />
+  </svg>
+  <span style="font-weight:600;">Gmail Genie</span>
+</h2>
+    <div class="d-flex align-items-center gap-3">
+      <label class="toggle-switch">
+        <input type="checkbox" id="toggleDM" checked>
+        <span class="slider"></span>
+      </label>
+      <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="row g-4 main-cards-grid">
+      <div class="col-md-6">
+        <a href="/summary" class="text-decoration-none">
+          <div class="card-modern text-center">
+            <span class="icon-large">📩</span>
+            <div class="card-title">View Summary</div>
+            <span class="card-metric">22 Unread</span>
+            <div class="card-desc">Brief overview of your latest emails.</div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6">
+        <a href="/reply" class="text-decoration-none">
+          <div class="card-modern card2 text-center">
+            <span class="icon-large">✉️</span>
+            <div class="card-title">Generate Reply</div>
+            <span class="card-metric badge-success">AI Ready</span>
+            <div class="card-desc">Respond to important emails using AI.</div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6">
+        <a href="/auto-generate" class="text-decoration-none">
+          <div class="card-modern card3 text-center">
+            <span class="icon-large">🤖</span>
+            <div class="card-title">Auto Generator</div>
+            <span class="card-metric">+3 Drafts</span>
+            <div class="card-desc">Draft emails for different use cases.</div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6">
+        <a href="/unsubscribe" class="text-decoration-none">
+          <div class="card-modern card4 text-center">
+            <span class="icon-large">🚫</span>
+            <div class="card-title">Unsubscribe</div>
+            <span class="card-metric badge-danger">2 Spam</span>
+            <div class="card-desc">Opt out from unwanted mailing lists.</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dark mode toggle
+    document.getElementById('toggleDM').addEventListener('change', function () {
+      document.body.classList.toggle('light-mode', !this.checked);
+    });
+  </script>
+</body>
+</html>

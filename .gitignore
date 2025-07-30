@@ -1,0 +1,31 @@
+# Ignore Python cache files
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Ignore virtual environment
+venv/
+ENV/
+env/
+.venv/
+
+# Ignore environment/config files
+config/
+*.env
+.env.*
+
+# VSCode settings (optional, if using VSCode)
+.vscode/
+
+# Byte-compiled / optimized / DLL files
+*.pyc
+*.pyd
+*.so
+
+# Logs and database
+*.log
+*.sqlite3
+
+# macOS & system files
+.DS_Store
+Thumbs.db
