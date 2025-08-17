@@ -1,251 +1,698 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Smart Email Assistant Dashboard</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-  <style>
-    :root {
-      --main-bg: #171c23;
-      --card1-bg: linear-gradient(120deg, #222944 80%, #244060 100%);
-      --card2-bg: linear-gradient(120deg, #26323d 80%, #314147 100%);
-      --card3-bg: linear-gradient(120deg, #22283a 80%, #3c4765 100%);
-      --card4-bg: linear-gradient(120deg, #27293d 80%, #343756 100%);
-      --accent-blue: #3597f6;
-      --accent-green: #27d17e;
-      --text-main: #f2f6fa;
-      --text-muted: #b0bac7;
-      --card-radius: 1.3rem;
-      --shadow: 0 6px 24px rgba(35,56,105,0.12);
-      --metric-radius: 1.1em;
-      --danger: #e8594a;
-      --header-bg: #1e2331;
-      --badge-bg: #23273a;
-      --badge-blue: #3597f6;
-      --badge-green: #27d17e;
-      --badge-red: #e8594a;
-    }
+<meta charset="UTF-8">
+<title>Gmail Genie | Smart Email Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+--primary: #2563eb;
+--surface: #ffffff;
+--background: #f3f4f6;
+--text: #1f2937;
+--text-secondary: #6b7280;
+--border: #e5e7eb;
+--hover: #f9fafb;
+--shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+}
 
-    body {
-      background: var(--main-bg);
-      color: var(--text-main);
-      font-family: 'Segoe UI', Arial, sans-serif;
-      min-height: 100vh;
-      transition: background 0.25s, color 0.18s;
-    }
+.dark {
+--primary: #3b82f6;
+--surface: #1f2937;
+--background: #111827;
+--text: #f9fafb;
+--text-secondary: #9ca3af;
+--border: #374151;
+--hover: #374151;
+}
 
-    /* Light mode overrides */
-    body.light-mode {
-      --main-bg: #f5f7fa;
-      --header-bg: #fff;
-      --card1-bg: linear-gradient(120deg, #edf2fa 80%, #dbe7fd 100%);
-      --card2-bg: linear-gradient(120deg, #f0f2f6 80%, #e2e8ef 100%);
-      --card3-bg: linear-gradient(120deg, #e9eef9 80%, #d8dee8 100%);
-      --card4-bg: linear-gradient(120deg, #f3f6fa 80%, #dbe6f9 100%);
-      --text-main: #252a33;
-      --text-muted: #616a7b;
-      --badge-bg: #dde6f5;
-    }
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
 
-    .dashboard-header {
-      background: var(--header-bg);
-      color: var(--text-main);
-      padding: 1.45rem 2rem 1.05rem 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #2223;
-    }
+body {
+font-family: 'Inter', system-ui, -apple-system, sans-serif;
+background: var(--background);
+color: var(--text);
+line-height: 1.5;
+transition: background-color 0.3s;
+}
 
-    /* Toggle Button Style */
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 50px;
-      height: 24px;
-    }
+.navbar {
+background: var(--surface);
+border-bottom: 1px solid var(--border);
+padding: 1rem 1.5rem;
+position: sticky;
+top: 0;
+z-index: 100;
+}
 
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+.navbar-content {
+max-width: 1200px;
+margin: 0 auto;
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
 
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #888;
-      transition: 0.4s;
-      border-radius: 24px;
-    }
+.logo {
+display: flex;
+align-items: center;
+gap: 0.75rem;
+font-weight: 600;
+font-size: 1.25rem;
+color: var(--text);
+text-decoration: none;
+}
 
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.4s;
-      border-radius: 50%;
-    }
+.actions {
+display: flex;
+gap: 1rem;
+align-items: center;
+}
 
-    .toggle-switch input:checked + .slider {
-      background-color: #3597f6;
-    }
+.container {
+max-width: 1200px;
+margin: 2rem auto;
+padding: 0 1.5rem;
+}
 
-    .toggle-switch input:checked + .slider:before {
-      transform: translateX(26px);
-    }
+.stats {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+gap: 1.5rem;
+margin-bottom: 2rem;
+}
 
-    .main-cards-grid { margin-top: 2.8rem; }
-    .card-modern {
-      min-width: 210px;
-      background: var(--card1-bg);
-      color: var(--text-main);
-      border-radius: var(--card-radius);
-      box-shadow: var(--shadow);
-      padding: 2rem 1.2rem 1.27rem 1.2rem;
-      transition: transform .15s, box-shadow .18s, background .26s;
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      min-height: 255px;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
-    .card-modern.card2 { background: var(--card2-bg);}
-    .card-modern.card3 { background: var(--card3-bg);}
-    .card-modern.card4 { background: var(--card4-bg);}
-    .card-modern:hover {
-      transform: scale(1.035) translateY(-2px);
-      box-shadow: 0 17px 54px #1d2e5432, 0 3px 16px #1e2331a5;
-      z-index: 2;
-    }
-    .icon-large {
-      font-size: 2.45rem;
-      margin-bottom: 1.01rem;
-      margin-top: 0.3rem;
-      display: block;
-      color: var(--accent-blue);
-      filter: drop-shadow(0 2.5px 9px #3597f616);
-    }
-    .card2 .icon-large { color: var(--accent-green);}
-    .card4 .icon-large { color: var(--danger);}
-    .card-title {
-      font-size: 1.12rem;
-      margin-bottom: 0.13rem;
-      font-weight: 600;
-    }
-    .card-metric {
-      background: var(--badge-bg);
-      display: inline-block;
-      border-radius: var(--metric-radius);
-      font-size: 1.01rem;
-      padding: 0.20rem 0.9rem;
-      margin: 0.19rem 0 0.46rem;
-      color: var(--badge-blue);
-      font-weight: 500;
-    }
-    .badge-success   { background: var(--badge-bg)!important; color: var(--badge-green);}
-    .badge-danger    { background: var(--badge-bg)!important; color: var(--badge-red);}
-    .card-desc { font-size: 1.008rem; color: var(--text-muted); }
-    a.text-decoration-none { text-decoration: none!important; }
-    .card-modern:active { transform: scale(1.02) translateY(-1px); }
+.stat-card {
+background: var(--surface);
+padding: 1.5rem;
+border-radius: 0.75rem;
+border: 1px solid var(--border);
+}
 
-    @media (min-width: 1200px) {
-      .main-cards-grid .col-lg-6 {max-width: 50%;}
-    }
-    @media (max-width: 900px) {
-      .main-cards-grid {margin-top:2.2rem;}
-      .card-modern { min-width: 48vw;}
-    }
-    @media (max-width: 700px) {
-      .main-cards-grid { row-gap: 1.15rem; }
-      .card-modern { min-width: 99vw; max-width:100vw; margin: 0 auto 1.09rem auto;}
-    }
-  </style>
+.stat-title {
+color: var(--text-secondary);
+font-size: 0.875rem;
+margin-bottom: 0.5rem;
+}
+
+.stat-value {
+font-size: 1.875rem;
+font-weight: 600;
+color: var(--text);
+}
+
+.features {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+gap: 1.5rem;
+}
+
+.feature-card {
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 0.75rem;
+padding: 1.5rem;
+transition: all 0.2s;
+text-decoration: none;
+color: var(--text);
+}
+
+.feature-card:hover {
+transform: translateY(-2px);
+box-shadow: var(--shadow);
+border-color: var(--primary);
+}
+
+.feature-icon {
+font-size: 2rem;
+margin-bottom: 1rem;
+}
+
+.feature-title {
+font-size: 1.25rem;
+font-weight: 600;
+margin-bottom: 0.5rem;
+}
+
+.feature-description {
+color: var(--text-secondary);
+font-size: 0.875rem;
+}
+
+.badge {
+display: inline-flex;
+align-items: center;
+padding: 0.25rem 0.75rem;
+border-radius: 9999px;
+font-size: 0.75rem;
+font-weight: 500;
+background: var(--primary);
+color: white;
+}
+
+.theme-toggle {
+background: none;
+border: none;
+padding: 0.5rem;
+cursor: pointer;
+color: var(--text);
+}
+
+.logout-btn {
+background: var(--primary);
+color: white;
+border: none;
+padding: 0.5rem 1rem;
+border-radius: 0.375rem;
+font-weight: 500;
+cursor: pointer;
+text-decoration: none;
+}
+
+.logout-btn:hover {
+opacity: 0.9;
+}
+
+/* Add after your existing CSS - layering & pointer events fixes */
+/* Ensure the chat trigger button is above everything and always clickable */
+.chat-trigger {
+position: fixed;
+bottom: 2rem;
+right: 2rem;
+width: 60px;
+height: 60px;
+border-radius: 30px;
+background: var(--primary);
+border: none;
+box-shadow: 0 8px 24px rgba(37, 99, 235, 0.2);
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+color: white;
+transition: transform 0.2s;
+z-index: 3000; /* highest z-index so it's always on top */
+pointer-events: auto; /* ensure it always receives clicks */
+}
+
+.chat-trigger:hover {
+transform: scale(1.05);
+}
+
+/* Genie chat wrapper should not capture pointer events itself (prevents it blocking other UI)
+but the visible chat window inside will accept pointer events when active. */
+.genie-chat {
+position: fixed;
+z-index: 1000; /* below trigger by design */
+transition: all 0.3s ease;
+pointer-events: none; /* don't block clicks to elements behind it */
+}
+
+/* When chat window is present, allow the chat window element itself to receive pointer events */
+.genie-chat .chat-window {
+pointer-events: auto; /* allow interactions inside the chat window */
+z-index: 1100; /* above most app content but below the trigger */
+}
+
+.genie-chat.popup {
+bottom: 2rem;
+right: 2rem;
+width: 380px;
+height: 600px;
+}
+
+.genie-chat.fullscreen {
+inset: 0;
+width: 100%;
+height: 100%;
+}
+
+.chat-window {
+background: var(--surface);
+border-radius: 16px;
+box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+border: 1px solid var(--border);
+display: flex;
+flex-direction: column;
+overflow: hidden;
+height: 100%;
+opacity: 0;
+pointer-events: none; /* default off until activated */
+transform: translateY(20px);
+transition: all 0.3s ease;
+}
+
+.chat-window.active {
+opacity: 1;
+pointer-events: all;
+transform: translateY(0);
+}
+
+.chat-header {
+padding: 1rem 1.5rem;
+border-bottom: 1px solid var(--border);
+display: flex;
+align-items: center;
+justify-content: space-between;
+background: var(--surface);
+}
+
+.chat-title {
+display: flex;
+align-items: center;
+gap: 0.75rem;
+font-weight: 600;
+}
+
+.chat-controls {
+display: flex;
+gap: 0.5rem;
+}
+
+.chat-btn {
+background: none;
+border: none;
+padding: 0.5rem;
+border-radius: 0.375rem;
+color: var(--text);
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+.chat-btn:hover {
+background: var(--hover);
+}
+
+.chat-messages {
+flex: 1;
+overflow-y: auto;
+padding: 1.5rem;
+}
+
+.message {
+display: flex;
+gap: 1rem;
+margin-bottom: 1.5rem;
+}
+
+.message-avatar {
+width: 36px;
+height: 36px;
+border-radius: 18px;
+background: var(--primary);
+color: white;
+display: flex;
+align-items: center;
+justify-content: center;
+font-weight: 600;
+}
+
+.message-content {
+flex: 1;
+background: var(--hover);
+padding: 1rem;
+border-radius: 0.75rem;
+border-top-left-radius: 0;
+}
+
+.chat-input {
+padding: 1rem 1.5rem;
+border-top: 1px solid var(--border);
+background: var(--surface);
+}
+
+.input-wrapper {
+display: flex;
+gap: 0.75rem;
+}
+
+.chat-input input {
+flex: 1;
+padding: 0.75rem 1rem;
+border: 1px solid var(--border);
+border-radius: 0.5rem;
+background: var(--background);
+color: var(--text);
+font-size: 0.875rem;
+}
+
+.chat-input button {
+background: var(--primary);
+color: white;
+border: none;
+padding: 0.75rem 1.25rem;
+border-radius: 0.5rem;
+font-weight: 500;
+cursor: pointer;
+display: flex;
+align-items: center;
+gap: 0.5rem;
+}
+/* Typing dots */
+.typing {
+display: flex;
+align-items: center;
+justify-content: flex-start;
+}
+.typing .dot {
+width: 8px;
+height: 8px;
+background: gray;
+border-radius: 50%;
+margin: 0 2px;
+animation: blink 1.4s infinite both;
+}
+.typing .dot:nth-child(2) {
+animation-delay: 0.2s;
+}
+.typing .dot:nth-child(3) {
+animation-delay: 0.4s;
+}
+@keyframes blink {
+0%, 80%, 100% { opacity: 0; }
+40% { opacity: 1; }
+}
+@media (max-width: 640px) {
+.stats, .features {
+grid-template-columns: 1fr;
+}
+}
+</style>
 </head>
 <body>
-  <div class="dashboard-header">
-    <h2>
-  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3597f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:10px;">
-    <path d="M4 4h16a2 2 0 0 1 2 2v2l-10 6L2 8V6a2 2 0 0 1 2-2z"/>
-    <path d="M2 8v10a2 2 0 0 0 2 2h7" />
-    <path d="M22 14l-4 4" />
-    <path d="M18 14l4 4" />
-    <path d="M19 10v.01" />
-  </svg>
-  <span style="font-weight:600;">Gmail Genie</span>
-</h2>
-    <div class="d-flex align-items-center gap-3">
-      <label class="toggle-switch">
-        <input type="checkbox" id="toggleDM" checked>
-        <span class="slider"></span>
-      </label>
-      <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
-    </div>
-  </div>
+<nav class="navbar">
+<div class="navbar-content">
+<a href="/" class="logo">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+<path d="M22 6l-10 7L2 6"/>
+</svg>
+Gmail Genie
+</a>
+<div class="actions">
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+<circle cx="12" cy="12" r="5"/>
+<path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+</svg>
+</button>
+<a href="/logout" class="logout-btn">Sign out</a>
+</div>
+</div>
+</nav>
 
-  <div class="container">
-    <div class="row g-4 main-cards-grid">
-      <div class="col-md-6">
-        <a href="/summary" class="text-decoration-none">
-          <div class="card-modern text-center">
-            <span class="icon-large">📩</span>
-            <div class="card-title">View Summary</div>
-            <span class="card-metric">22 Unread</span>
-            <div class="card-desc">Brief overview of your latest emails.</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-6">
-        <a href="/reply" class="text-decoration-none">
-          <div class="card-modern card2 text-center">
-            <span class="icon-large">✉️</span>
-            <div class="card-title">Generate Reply</div>
-            <span class="card-metric badge-success">AI Ready</span>
-            <div class="card-desc">Respond to important emails using AI.</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-6">
-        <a href="/auto-generate" class="text-decoration-none">
-          <div class="card-modern card3 text-center">
-            <span class="icon-large">🤖</span>
-            <div class="card-title">Auto Generator</div>
-            <span class="card-metric">+3 Drafts</span>
-            <div class="card-desc">Draft emails for different use cases.</div>
-          </div>
-        </a>
-      </div>
-      <div class="col-md-6">
-        <a href="/unsubscribe" class="text-decoration-none">
-          <div class="card-modern card4 text-center">
-            <span class="icon-large">🚫</span>
-            <div class="card-title">Unsubscribe</div>
-            <span class="card-metric badge-danger">2 Spam</span>
-            <div class="card-desc">Opt out from unwanted mailing lists.</div>
-          </div>
-        </a>
-      </div>
-    </div>
-  </div>
+<main class="container">
+<div class="stats">
+<div class="stat-card">
+<div class="stat-title">Unread Emails</div>
+<div class="stat-value">22</div>
+</div>
+<div class="stat-card">
+<div class="stat-title">AI Replies</div>
+<div class="stat-value">15</div>
+</div>
+<div class="stat-card">
+<div class="stat-title">Time Saved</div>
+<div class="stat-value">2.5h</div>
+</div>
+</div>
 
-  <script>
-    // Dark mode toggle
-    document.getElementById('toggleDM').addEventListener('change', function () {
-      document.body.classList.toggle('light-mode', !this.checked);
+<div class="features">
+<a href="/summary" class="feature-card">
+<div class="feature-icon">📨</div>
+<div class="feature-title">Email Summary</div>
+<div class="feature-description">Get AI-powered summaries of your inbox messages</div>
+<div style="margin-top: 1rem">
+<span class="badge">22 new</span>
+</div>
+</a>
+
+<a href="/reply" class="feature-card">
+<div class="feature-icon">✍️</div>
+<div class="feature-title">Smart Reply</div>
+<div class="feature-description">Generate contextual responses with AI assistance</div>
+<div style="margin-top: 1rem">
+<span class="badge">Ready</span>
+</div>
+</a>
+
+<a href="/auto-generate" class="feature-card">
+<div class="feature-icon">🤖</div>
+<div class="feature-title">Auto Draft</div>
+<div class="feature-description">Create email drafts for common scenarios</div>
+<div style="margin-top: 1rem">
+<span class="badge">3 templates</span>
+</div>
+</a>
+
+<a href="/unsubscribe" class="feature-card">
+<div class="feature-icon">🔄</div>
+<div class="feature-title">Bulk Actions</div>
+<div class="feature-description">Manage subscriptions and clean your inbox</div>
+<div style="margin-top: 1rem">
+<span class="badge">2 pending</span>
+</div>
+</a>
+</div>
+</main>
+
+<!-- Chat trigger button (always on top and clickable) -->
+<button class="chat-trigger" id="chatTrigger" aria-label="Open chat">
+<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+</svg>
+</button>
+
+<!-- Genie chat wrapper & window -->
+<div id="genieChat" class="genie-chat popup" aria-hidden="true">
+<div id="chatWindow" class="chat-window" role="dialog" aria-label="Gmail Genie Chat">
+<div class="chat-header">
+<span class="chat-title">
+<svg width="2rem" height="20" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+</svg>
+Ask Genie
+</span>
+<div class="chat-controls">
+<button id="toggleSize" class="chat-btn" title="Toggle size" aria-label="Toggle size">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M15 3h6v6M9 21H3v-6"/>
+</svg>
+</button>
+<button id="closeChat" class="chat-btn" title="Close chat" aria-label="Close chat">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M6 18L18 6M6 6l12 12"/>
+</svg>
+</button>
+</div>
+</div>
+
+<div class="chat-messages" aria-live="polite">
+<!-- initial bot message -->
+<div class="message">
+<div class="message-avatar">G</div>
+<div class="message-content">
+<p>Hi! I'm your Gmail Genie assistant. How can I help you today?</p>
+</div>
+</div>
+</div>
+
+<div class="chat-input">
+<div class="input-wrapper">
+<input id="chatInput" type="text" placeholder="Type a message..." aria-label="Type a message">
+<button id="sendMessage" type="button">Send</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const themeToggle = document.getElementById('themeToggle');
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function setTheme(isDark) {
+document.body.classList.toggle('dark', isDark);
+localStorage.setItem('theme', isDark ? 'dark' : 'light');
+}
+
+// Initialize theme
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme) {
+setTheme(savedTheme === 'dark');
+} else {
+setTheme(prefersDark.matches);
+}
+
+// Theme toggle button
+themeToggle.addEventListener('click', () => {
+setTheme(!document.body.classList.contains('dark'));
+});
+
+// Watch for system theme changes
+prefersDark.addEventListener('change', (e) => {
+if (!localStorage.getItem('theme')) {
+setTheme(e.matches);
+}
+});
+</script>
+
+<script>
+// Layering & interaction script for chat UI
+const chatTrigger = document.getElementById('chatTrigger');
+const genieChat = document.getElementById('genieChat');
+const chatWindow = document.getElementById('chatWindow');
+const toggleSize = document.getElementById('toggleSize');
+const closeChat = document.getElementById('closeChat');
+const chatInput = document.getElementById('chatInput');
+const sendMessage = document.getElementById('sendMessage');
+
+let isFullscreen = false;
+
+// Open chat
+chatTrigger.addEventListener('click', () => {
+// show the window
+chatWindow.classList.add('active');
+genieChat.setAttribute('aria-hidden', 'false');
+// hide the trigger so it doesn't overlap interactive chat controls
+chatTrigger.style.display = 'none';
+});
+
+// Close chat
+closeChat.addEventListener('click', () => {
+chatWindow.classList.remove('active');
+genieChat.setAttribute('aria-hidden', 'true');
+// show trigger again
+chatTrigger.style.display = 'flex';
+// restore popup size if it was fullscreen
+if (isFullscreen) {
+isFullscreen = false;
+genieChat.className = 'genie-chat popup';
+toggleSize.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+}
+});
+
+// Toggle size (popup <-> fullscreen)
+toggleSize.addEventListener('click', () => {
+isFullscreen = !isFullscreen;
+genieChat.className = `genie-chat ${isFullscreen ? 'fullscreen' : 'popup'}`;
+toggleSize.innerHTML = isFullscreen ?
+'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>' :
+'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+});
+
+// Escape HTML
+function escapeHtml(unsafe) {
+return unsafe
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;")
+.replace(/'/g, "&#039;");
+}
+
+// SEND CHAT FEATURE WITH LOADING ANIMATION AND API CALL
+
+function addUserMessage(text) {
+const messages = document.querySelector('.chat-messages');
+messages.innerHTML += `
+<div class="message" style="justify-content: flex-end">
+  <div class="message-content" style="background: var(--primary); color: white">
+    <p>${escapeHtml(text)}</p>
+  </div>
+</div>
+`;
+messages.scrollTop = messages.scrollHeight;
+}
+
+function addBotTyping() {
+const messages = document.querySelector('.chat-messages');
+const typingId = `typing-${Date.now()}`; // unique id
+messages.innerHTML += `
+<div class="message" id="${typingId}">
+  <div class="message-avatar">G</div>
+  <div class="message-content typing">
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
+</div>
+`;
+messages.scrollTop = messages.scrollHeight;
+return typingId;
+}
+
+function replaceTypingWithBotResponse(id, response) {
+const el = document.getElementById(id);
+if (el) {
+el.innerHTML = `
+  <div class="message-avatar">G</div>
+  <div class="message-content">
+    <p>${escapeHtml(response)}</p>
+  </div>
+`;
+}
+}
+
+function replaceTypingWithTryAgain(id) {
+const el = document.getElementById(id);
+if (el) {
+el.innerHTML = `
+  <div class="message-avatar">G</div>
+  <div class="message-content">
+    <p>Try again</p>
+  </div>
+`;
+}
+}
+
+function sendChatMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    addUserMessage(text);
+    chatInput.value = '';
+    const typingId = addBotTyping();
+
+    fetch('/processUserData/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: "include",
+      body: JSON.stringify({ user_input: text })
+    })
+    .then(async (res) => {
+      if (!res.ok) throw new Error('API error');
+      const data = await res.json();
+      replaceTypingWithBotResponse(typingId, data.response || "No response.");
+    })
+    .catch(() => {
+      replaceTypingWithTryAgain(typingId);
     });
-  </script>
+
+    const messages = document.querySelector('.chat-messages');
+    messages.scrollTop = messages.scrollHeight;
+}
+
+sendMessage.addEventListener('click', sendChatMessage);
+chatInput.addEventListener('keypress', (e) => {
+if (e.key === 'Enter') sendChatMessage();
+});
+
+// Accessibility / keyboard: allow Esc to close chat
+document.addEventListener('keydown', (e) => {
+if (e.key === 'Escape' && chatWindow.classList.contains('active')) {
+closeChat.click();
+}
+});
+
+</script>
 </body>
 </html>

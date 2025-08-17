@@ -1,3 +1,4 @@
+
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 from google_auth_oauthlib.flow import Flow
@@ -11,8 +12,10 @@ import pytz
 from email.utils import parsedate_to_datetime
 from google.oauth2.credentials import Credentials
 import httpx
-from typing import Optional
-
+from typing import List, Dict, Optional
+from tenacity import retry, stop_after_attempt, wait_exponential
+import secrets
+import json
 BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
 os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
@@ -52,177 +55,202 @@ def get_user_credentials(code: str):
     credentials = flow.credentials
     return credentials
 
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=4, max=10)
+)
+def fetch_latest_emails(credentials, days: Optional[int] = None) -> List[Dict]:
+    """
+    Fetch emails with pagination and retry logic.
+    If `days` is None, fetch all emails.
+    If `days` is provided, fetch emails from the last 'days' days.
 
-def fetch_latest_emails(credentials, days=1):
-    if credentials.expired and credentials.refresh_token:
-        credentials.refresh(Request())
+    Args:
+        credentials: Google OAuth credentials
+        days: Number of days to fetch emails for or None to fetch all emails
+    """
+    try:
+        if credentials.expired and credentials.refresh_token:
+            credentials.refresh(Request())
 
-    service = build('gmail', 'v1', credentials=credentials)
-    user_service = build('oauth2', 'v2', credentials=credentials)
-    user_info = user_service.userinfo().get().execute()
+        service = build('gmail', 'v1', credentials=credentials)
+        user_service = build('oauth2', 'v2', credentials=credentials)
+        user_info = user_service.userinfo().get().execute()
+        user_email = user_info.get('email')
 
-    IST = pytz.timezone('Asia/Kolkata')
-    now_ist = datetime.now(IST)
-    today_ist = now_ist.date()
-    user_email = user_info.get('email')
+        query = None
+        if days is not None:
+            IST = pytz.timezone('Asia/Kolkata')
+            now_ist = datetime.now(IST)
+            after_ts = int((now_ist - timedelta(days=days)).astimezone(timezone.utc).timestamp())
+            query = f"after:{after_ts}"
 
-    # Calculate the timestamp for 'days' ago in UTC
-    after_ts = int((now_ist - timedelta(days=days)).astimezone(timezone.utc).timestamp())
+        emails = []
+        next_page_token = None
 
-    query = f"after:{after_ts}"
-    results = service.users().messages().list(userId='me', q=query).execute()
-    messages = results.get('messages', [])
-    emails = []
+        while True:
+            try:
+                list_params = dict(userId='me', maxResults=100, pageToken=next_page_token)
+                if query:
+                    list_params['q'] = query
 
-    for msg in messages:
-        msg_data = service.users().messages().get(userId='me', id=msg['id'], format='full').execute()
+                results = service.users().messages().list(**list_params).execute()
+
+                messages = results.get('messages', [])
+                if not messages:
+                    break
+
+                for msg in messages:
+                    try:
+                        msg_data = service.users().messages().get(
+                            userId='me',
+                            id=msg['id'],
+                            format='full'
+                        ).execute()
+
+                        email = parse_email_message(msg_data, user_email)
+                        if email:
+                            emails.append(email)
+
+                    except Exception as e:
+                        print(f"Error processing message {msg['id']}: {str(e)}")
+                        continue
+
+                next_page_token = results.get('nextPageToken')
+                if not next_page_token:
+                    break
+
+            except Exception as e:
+                print(f"Error fetching page: {str(e)}")
+                break
+
+        return emails
+
+    except Exception as e:
+        print(f"Failed to fetch emails: {str(e)}")
+        raise
+
+# @retry(
+#     stop=stop_after_attempt(3),
+#     wait=wait_exponential(multiplier=1, min=4, max=10)
+# )
+# def fetch_latest_emails(credentials, days: int = 7, max_results: int = 100) -> List[Dict]:
+#     """
+#     Fetch emails with pagination, retry logic and error handling
+
+#     Args:
+#         credentials: Google OAuth credentials
+#         days: Number of days to fetch emails for
+#         max_results: Maximum number of emails to fetch
+#     """
+#     try:
+#         if credentials.expired and credentials.refresh_token:
+#             credentials.refresh(Request())
+
+#         service = build('gmail', 'v1', credentials=credentials)
+#         user_service = build('oauth2', 'v2', credentials=credentials)
+#         user_info = user_service.userinfo().get().execute()
+#         user_email = user_info.get('email')
+
+#         IST = pytz.timezone('Asia/Kolkata')
+#         now_ist = datetime.now(IST)
+#         after_ts = int((now_ist - timedelta(days=days)).astimezone(timezone.utc).timestamp())
+
+#         emails = []
+#         next_page_token = None
+
+#         while len(emails) < max_results:
+#             try:
+#                 results = service.users().messages().list(
+#                     userId='me',
+#                     q=f"after:{after_ts}",
+#                     maxResults=min(max_results - len(emails), 100),
+#                     pageToken=next_page_token
+#                 ).execute()
+
+#                 messages = results.get('messages', [])
+#                 if not messages:
+#                     break
+
+#                 for msg in messages:
+#                     try:
+#                         msg_data = service.users().messages().get(
+#                             userId='me',
+#                             id=msg['id'],
+#                             format='full'
+#                         ).execute()
+
+#                         email = parse_email_message(msg_data, user_email)
+#                         if email:
+#                             emails.append(email)
+#                     except Exception as e:
+#                         print(f"Error processing message {msg['id']}: {str(e)}")
+#                         continue
+
+#                 next_page_token = results.get('nextPageToken')
+#                 if not next_page_token:
+#                     break
+
+#             except Exception as e:
+#                 print(f"Error fetching page: {str(e)}")
+#                 break
+
+#         return emails
+
+#     except Exception as e:
+#         print(f"Failed to fetch emails: {str(e)}")
+#         raise
+
+def parse_email_message(msg_data: Dict, user_email: str) -> Optional[Dict]:
+    """Helper function to parse email message data"""
+    try:
         payload = msg_data.get('payload', {})
         headers = payload.get('headers', [])
         thread_id = msg_data.get('threadId')
+
         email_info = {
+            "id": msg_data.get('id'),
+            "thread_id": thread_id,
+            "user_email": user_email,
             "subject": None,
             "from": None,
             "to": None,
             "date": None,
             "body": None,
-            "thread_id": thread_id,
-            "user_email": user_email
+            "labels": msg_data.get('labelIds', []),
+            "is_unread": 'UNREAD' in msg_data.get('labelIds', []),
+            "has_attachment": bool(msg_data.get('payload', {}).get('parts', []))
         }
 
+        # Extract headers
         for header in headers:
             name = header.get("name", "").lower()
             value = header.get("value", "")
-            if name == "subject":
-                email_info["subject"] = value
-            elif name == "from":
-                email_info["from"] = value
-            elif name == "to":
-                email_info["to"] = value
-            elif name == "date":
-                email_info["date"] = value
+            if name in ["subject", "from", "to", "date"]:
+                email_info[name] = value
 
-        # Optional: Filter emails to only those within the 'days' range (IST)
-        if email_info["date"]:
-            try:
-                dt = parsedate_to_datetime(email_info["date"])
-                dt_ist = dt.astimezone(IST)
-                if dt_ist < (now_ist - timedelta(days=days)):
-                    continue  # Skip emails older than 'days'
-            except Exception:
-                pass  # If date can't be parsed, include email by default
+        # Parse body
+        email_info["body"] = extract_email_body(payload)
 
-        body_data = ""
+        return email_info
+
+    except Exception as e:
+        print(f"Error parsing message: {str(e)}")
+        return None
+
+def extract_email_body(payload: Dict) -> str:
+    """Extract email body from payload"""
+    try:
         if 'parts' in payload:
             for part in payload['parts']:
                 if part.get('mimeType') == 'text/plain':
                     data = part['body'].get('data')
                     if data:
-                        body_data = base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
-                        break
+                        return base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
         else:
             data = payload.get('body', {}).get('data')
             if data:
-                body_data = base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
-
-        email_info["body"] = body_data
-        emails.append(email_info)
-
-    return emails
-
-# def fetch_latest_emails(credentials):
-#     if credentials.expired and credentials.refresh_token:
-#         credentials.refresh(Request())
-#     service = build('gmail', 'v1', credentials=credentials)
-#     user_service = build('oauth2', 'v2', credentials=credentials)
-#     user_info = user_service.userinfo().get().execute()
-#     # Get IST timezone
-#     IST = pytz.timezone('Asia/Kolkata')
-#     now_ist = datetime.now(IST)
-#     today_ist = now_ist.date()
-#     user_email = user_info.get('email')
-#     # Fetch emails from last 2 days to be safe
-#     after_ts = int((now_ist - timedelta(days=1)).astimezone(timezone.utc).timestamp())
-
-#     query = f"after:{after_ts}"
-#     results = service.users().messages().list(userId='me', q=query).execute()
-#     messages = results.get('messages', [])
-#     emails = []
-
-#     for msg in messages:
-#         msg_data = service.users().messages().get(userId='me', id=msg['id'], format='full').execute()
-#         payload = msg_data.get('payload', {})
-#         headers = payload.get('headers', [])
-#         thread_id = msg_data.get('threadId')
-#         email_info = {
-#             "subject": None,
-#             "from": None,
-#             "to": None,
-#             "date": None,
-#             "body": None,
-#             "thread_id": thread_id,
-#             "user_email": user_email
-#         }
-
-#         # Extract headers
-#         for header in headers:
-#             name = header.get("name", "").lower()
-#             value = header.get("value", "")
-#             if name == "subject":
-#                 email_info["subject"] = value
-#             elif name == "from":
-#                 email_info["from"] = value
-#             elif name == "to":
-#                 email_info["to"] = value
-#             elif name == "date":
-#                 email_info["date"] = value
-
-#         # Parse date header and filter for today (IST)
-#         if email_info["date"]:
-#             try:
-#                 dt = parsedate_to_datetime(email_info["date"])
-#                 dt_ist = dt.astimezone(IST)
-#                 if dt_ist.date() != today_ist:
-#                     continue  # Skip emails not from today (IST)
-#             except Exception:
-#                 pass  # If date can't be parsed, include it just in case
-
-#         # Extract body content (text/plain preferred)
-#         body_data = ""
-#         if 'parts' in payload:
-#             for part in payload['parts']:
-#                 if part.get('mimeType') == 'text/plain':
-#                     data = part['body'].get('data')
-#                     if data:
-#                         body_data = base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
-#                         break
-#         else:
-#             data = payload.get('body', {}).get('data')
-#             if data:
-#                 body_data = base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
-
-#         email_info["body"] = body_data
-#         emails.append(email_info)
-
-#     return emails
-
-
-# async def get_user_email_from_credentials(credentials: Credentials) -> Optional[str]:
-#     """
-#     Uses the Google OAuth2 credentials to fetch the user's primary email address.
-#     Returns None if the email can't be fetched.
-#     """
-#     try:
-#         # Refresh the token if needed
-#         if credentials.expired and credentials.refresh_token:
-#             credentials.refresh(Request())
-
-#         # Build the OAuth2 API client
-#         service = build('oauth2', 'v2', credentials=credentials)
-
-#         # Fetch user info
-#         user_info = service.userinfo().get().execute()
-
-#         return user_info.get('email')
-#     except Exception as e:
-#         print(f"Error retrieving user email: {e}")
-#         return None
+                return base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
+        return ""
+    except Exception:
+        return ""
