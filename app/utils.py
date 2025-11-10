@@ -51,6 +51,7 @@ Your primary goal is to assist the user efficiently and clearly without repeatin
 Inputs:
 1. User query: "{user_query}"
 2. Email context: A collection of one or more emails provided hereafter. These emails are the sole source of truth and data for your responses.
+   The Email List: {email_data}
 
 Tasks and Detailed Handling Instructions:
 
@@ -296,3 +297,27 @@ Use this prompt consistently to generate responses that are useful, precise, nat
 #         """
 
 #     return user_prompt
+def get_email_text_for_embedding(email_info):
+    subject = email_info.get("subject", "")
+    body = email_info.get("body", "")
+    # Optional: include sender/receiver for context
+    sender = email_info.get("from", "")
+    receiver = email_info.get("to", "")
+
+    combined_text = f"Subject: {subject}\nFrom: {sender}\nTo: {receiver}\nBody: {body}"
+    return combined_text
+
+def build_prompt(user_input, top_emails):
+    email_texts = "\n\n".join(
+        [f"From: {e['from']}\nTo: {e['to']}\nSubject: {e['subject']}\nBody: {e['body']}" for e in top_emails]
+    )
+    prompt = f"""
+You are an email assistant. A user asked: "{user_input}"
+
+Here are the most relevant emails:
+
+{email_texts}
+
+Summarize them or draft a reply based on the user's query.
+"""
+    return prompt

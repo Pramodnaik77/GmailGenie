@@ -103,21 +103,26 @@
 
 #     return {"response": response_text}
 
+import base64
 import json
 import secrets
+import faiss
 from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from google.oauth2.credentials import Credentials
+import numpy as np
+from requests import session
 
 from app.auth import get_authorization_url, get_user_credentials, fetch_latest_emails
-from app.llm_util import call_llm
+from app.llm_util import call_llm, classify_query
 from app.models import UserQuery
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
-
+from app.utils import get_email_text_for_embedding, build_prompt
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
+from app.embedding_model import model
 
 # Session dependency (reads session dict from request.state)
 def get_session(request: Request):
@@ -152,8 +157,22 @@ def auth_callback(request: Request, code: str, session=Depends(get_session)):
     session["credentials"] = credentials.to_json()
 
     email_list = fetch_latest_emails(credentials)
-    session['emails_cache'] = email_list
+    texts = [get_email_text_for_embedding(email) for email in email_list]
+    embeddings = model.encode(texts, convert_to_numpy=True, normalize_embeddings=True)
+    dimension = embeddings.shape[1]
+    index = faiss.IndexFlatIP(dimension)
+    index.add(embeddings)
 
+    # Serialize to bytes
+    # index = faiss.serialize_index(index)
+
+    # # Encode as base64 for JSON-safe storage
+    # index_b64 = base64.b64encode(index).decode("utf-8")
+
+    # Store in session (JSON safe!)
+    faiss.write_index(index, "tmp.index")
+    # session["index"] = index
+    session['emails_cache'] = email_list
     return RedirectResponse(url="/dashboard")
 
 
@@ -205,6 +224,55 @@ def summary(request: Request, days: int = 1, session=Depends(get_session)):
 
 @router.post("/processUserData/")
 async def process_user_data(request: Request, user_input: UserQuery, session=Depends(get_session)):
-    emails = session.get('emails_cache', [])
-    response_text = call_llm(prompt=user_input, cached_emails=emails)
-    return {"response": response_text}
+    classification = classify_query(user_input.user_input)
+    intent = classification.get("intent")
+
+    if intent == "greeting":
+        return {"response": "Hello! How can I assist you with your emails today?"}
+
+    elif intent == "unrelated":
+        return {"response": "This doesn't seem related to emails."}
+
+    elif intent in ["info", "action"]:
+        # Step 2: Fetch emails
+        emails = session.get('emails_cache', [])
+        # index = session.get("index")
+        index = faiss.read_index("tmp.index")
+        if not index:
+            return {"response": "No email data available for processing."}
+        # index_bytes = base64.b64decode(index)
+        # index_bytearray = bytearray(index_bytes)
+        # index = faiss.deserialize_index(index_bytearray)
+        # Deserialize properly using FAISS
+        # index = faiss.deserialize_index(index)
+        query_embedding = model.encode([user_input.user_input], convert_to_numpy=True, normalize_embeddings=True)
+        scores, indices = index.search(query_embedding, k=2)
+        top_k = 2
+        top_emails = []
+        for idx, score in zip(indices[0], scores[0]):
+            print(f"-> {emails[idx]} (score: {score:.4f})")
+            top_emails.append(emails[idx])
+        # for idx in indices[0][:top_k]:
+        #     email_data = emails[idx]  # email metadata from session
+        #     score = scores[0][idx]
+        #     top_emails.append({
+        #         "subject": email_data.get("subject"),
+        #         "from": email_data.get("from"),
+        #         "to": email_data.get("to"),
+        #         "body": email_data.get("body"),
+        #         "score": float(score)
+        #     })
+        # prompt = build_prompt(user_input, top_emails)
+
+        # Call your LLM function (replace with your actual LLM call)
+        response_text = call_llm(prompt=user_input.user_input, cached_emails=top_emails)
+
+        # Step 3: Process with LLM (summarize/draft)
+        # response_text = call_llm(prompt=user_input, cached_emails=emails)
+        return {"response": response_text}
+        # Step 4: Return final structured response.
+        # return response_text
+
+    else:
+        return {"response": "I'm not sure what you mean. Try rephrasing."}
+
