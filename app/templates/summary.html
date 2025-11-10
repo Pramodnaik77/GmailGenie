@@ -1,230 +1,488 @@
-{% extends 'base.html' %}
 
-{% block title %}GmailGenie{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Gmail Genie · Mail Dashboard{% endblock %}
 
 {% block content %}
 <style>
-  .gg-navbar {
-    background: var(--badge-bg);
-    padding: 0.75rem 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: #fff;
-    box-shadow: 0 2px 6px rgba(20,40,120,0.08);
+  :root {
+    /* Modern Color Palette */
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --primary: #0ea5e9;
+    --primary-dark: #0284c7;
+    --text: #0f172a;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --radius: 12px;
   }
-  .gg-logo {
-    font-weight: 700;
-    font-size: 1.5rem;
-    letter-spacing: .05em;
-    color: #4fd1c5;
+
+  .dark {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #334155;
+    --text: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border: #334155;
   }
-  .gg-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 2rem;
-    margin: 2.5rem auto 2rem auto;
-    max-width: 950px;
-    justify-content: space-between;
-    width: 100%;
-  }
-  .range-form label {
-    font-weight: 600;
-    color: #4fd1c5;
-    margin-bottom: 0.25rem;
-  }
-  .range-form select {
-    min-width: 150px;
-  }
-  .email-container {
-    max-width: 900px;
+
+  .app-container {
+    max-width: 1200px;
     margin: 0 auto;
+    padding: 1.5rem;
   }
-  .email-card {
-    background: #fff;
-    color: #2d3748;
-    border-radius: 14px;
-    box-shadow: 0 4px 16px rgba(79,209,197,0.10), 0 1.5px 4px rgba(0,0,0,0.03);
-    padding: 1.5rem 1.5rem 1.15rem 1.5rem;
-    margin-bottom: 1.5rem;
-    transition: box-shadow .24s cubic-bezier(.5,1,.75,1.25);
+
+  /* Header Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
   }
-  .email-card:hover {
-    box-shadow: 0 6px 20px rgba(79,209,197,0.22), 0 2.5px 8px rgba(0,0,0,0.06);
+
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
   }
-  .email-header {
-    font-size: 1.1rem;
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .stat-value {
+    font-size: 1.875rem;
     font-weight: 600;
-    color: #319795;
-    margin-bottom: 0.125em;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
   }
-  .email-meta {
-    font-size: 0.85rem;
-    color: #789;
-    margin-bottom: 0.45rem;
+
+  .stat-label {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
   }
-  .email-subject {
-    font-weight: 700;
-    color: #373c46;
-    margin-bottom: 0.65rem;
-    font-size: 1.12rem;
+
+  /* Search & Filter Bar */
+  .controls-wrapper {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1rem;
+    margin-bottom: 2rem;
+    border: 1px solid var(--border);
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
   }
-  .email-body {
-    color: #495060;
-    font-size: 1.0rem;
-    margin-bottom: .75rem;
+
+  .search-box {
+    flex: 1;
+    position: relative;
   }
-  .btn-open-gmail {
-    background: #4fd1c5;
-    color: #22303a;
-    border-radius: 7px;
-    font-weight: 600;
-    font-size: .98rem;
-    border: none;
-    padding: 0.42rem 1.12rem;
-    box-shadow: 0 2px 8.5px rgba(79,209,197,.15);
-    transition: background .22s;
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+  }
+
+  .control-input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.875rem;
+    transition: all 0.2s;
+  }
+
+  .control-input:focus {
     outline: none;
-    text-decoration: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
   }
-  .btn-open-gmail:hover {
-    color: #fff;
-    background: #2ca4a6;
-    text-decoration: none;
-  }
-  .loader {
-    border: 5px solid #c1ede8;
-    border-top: 5px solid #4fd1c5;
-    border-radius: 50%;
-    width: 50px;
-    height: 50px;
-    margin: 2.5rem auto;
-    animation: spin 1s linear infinite;
+
+  .control-label {
     display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
   }
-  @keyframes spin {
-    0% { transform: rotate(0deg);}
-    100% { transform: rotate(360deg);}
+
+  /* Email Cards */
+  .email-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
   }
+
+  .email-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+    border-color: var(--primary);
+  }
+
+  .email-card.unread::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--primary);
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  .email-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: var(--primary);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .email-meta {
+    flex: 1;
+    min-width: 0; /* Prevents flex items from overflowing */
+  }
+
+  .email-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .sender {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .email-date {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .email-tags {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+  }
+
+  .tag.important {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+  }
+
+  .tag.attachment {
+    background: rgba(14, 165, 233, 0.1);
+    color: var(--primary);
+  }
+
+  .email-content {
+    position: relative;
+  }
+
+  .email-subject {
+    color: var(--text);
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+  }
+
+  .email-preview {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    position: relative;
+    max-height: 4.8em; /* Show 3 lines by default */
+    transition: max-height 0.3s;
+  }
+
+  .email-preview.expanded {
+    max-height: none;
+  }
+
+  .email-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Empty State */
   .empty-state {
     text-align: center;
-    padding: 3rem 0;
-    color: #768ca2;
+    padding: 4rem 2rem;
+    color: var(--text-secondary);
   }
-  .empty-state svg {
-    width: 56px; height: 56px;
-    margin-bottom: 1rem;
-    opacity: 0.17;
+
+  .empty-icon {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 1.5rem;
+    opacity: 0.5;
   }
-  @media (max-width:768px) {
-    .gg-toolbar, .email-container { max-width: 100%; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .controls-wrapper {
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .search-box, .filter-box {
+      width: 100%;
+    }
   }
 </style>
 
-<div class="gg-navbar">
-  <span class="gg-logo">Summerizer</span>
-  <div class="range-form d-flex align-items-center">
-    <label for="daySelect" class="me-2 mb-0">Filter By</label>
-    <select id="daySelect" class="form-select form-select-sm">
-      <option value="1" selected>Last 1 Day</option>
-      <option value="2">Last 2 Days</option>
-      <option value="7">Last 1 Week</option>
-      <option value="30">Last 1 Month</option>
-    </select>
+<div class="app-container">
+  <!-- Stats Section -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_emails }}</div>
+      <div class="stat-label">Total Emails</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ unread_emails_count }}</div>
+      <div class="stat-label">Unread Messages</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ emails|selectattr('has_attachment')|list|length }}</div>
+      <div class="stat-label">With Attachments</div>
+    </div>
   </div>
-  <!-- optional: <img src="..." class="rounded-circle" width="32"> -->
-</div>
 
-<div class="gg-toolbar"></div> <!-- For spacing -->
-
-<div id="emails" class="email-container">
-  {% for email in emails %}
-    <div class="email-card">
-      <div class="email-header">{{ email.from }} &lt;{{ email.from }}&gt;</div>
-      <div class="email-meta">{{ email.date }}</div>
-      <div class="email-subject">{{ email.subject }}</div>
-      <div class="email-body">{{ email.body }}</div>
-      {% if email.thread_id %}
-      <a href="https://mail.google.com/mail/u/{{ email.user_email }}/#all/{{ email.thread_id }}"
-         target="_blank" class="btn-open-gmail">Open in Gmail</a>
-      {% endif %}
-    </div>
-  {% endfor %}
-  {% if emails|length == 0 %}
-    <div class="empty-state">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10" stroke-width="2" />
-        <path stroke-width="2" d="M8 15s.5-1 4-1 4 1 4 1M9 9h.01M15 9h.01"/>
+  <!-- Search & Filter Controls -->
+  <div class="controls-wrapper">
+    <div class="search-box">
+      <label class="control-label" for="searchBox">Search Emails</label>
+      <svg class="search-icon" width="20" height="20" fill="none" style="top: 47px" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
-      <h5 class="fw-semibold">No emails for this range.</h5>
-      <p>Try changing the filter above.</p>
+      <input type="text" id="searchBox" class="control-input" placeholder="Search by sender, subject, or content...">
     </div>
-  {% endif %}
-</div>
+    <div class="filter-box">
+      <label class="control-label" for="daySelect">Time Range</label>
+      <select id="daySelect" class="control-input">
+        <option value="1" selected>Last 24 Hours</option>
+        <option value="7">Last 7 Days</option>
+        <option value="30">Last 30 Days</option>
+        <option value="90">Last 3 Months</option>
+      </select>
+    </div>
+  </div>
 
-<div id="loader" class="loader" style="display:none;"></div>
+  <!-- Email List -->
+  <div id="emailList">
+    {% for email in emails %}
+    <div class="email-card{% if email.is_unread %} unread{% endif %}">
+      <div class="email-header">
+        <div class="avatar">{{ email.from[:1]|upper }}</div>
+        <div class="email-meta">
+          <div class="sender">{{ email.from }}</div>
+          <div class="email-date">{{ email.date }}</div>
+        </div>
+      </div>
+      <div class="email-subject">{{ email.subject }}</div>
+      <div class="email-preview">{{ email.body|truncate(200) }}</div>
+      <div class="email-actions">
+        <a href="https://mail.google.com/mail/u/{{ email.user_email }}/#all/{{ email.thread_id }}"
+           target="_blank" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+          Open in Gmail
+        </a>
+        <button class="btn btn-outline toggle-preview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 7l10 10M7 17L17 7"/>
+          </svg>
+          Show More
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% if not emails %}
+    <div class="empty-state">
+      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+      </svg>
+      <h3>No Emails Found</h3>
+      <p>Try adjusting your search or filter settings</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
 
 <script>
   const daySelect = document.getElementById('daySelect');
-  const emailContainer = document.getElementById('emails');
-  const loader = document.getElementById('loader');
+  const searchBox = document.getElementById('searchBox');
+  const list = document.getElementById('emailList');
+  const toast = document.getElementById('toast');
 
-  daySelect.addEventListener('change', () => {
-    const days = daySelect.value;
-    loadEmails(days);
-  });
+  daySelect.addEventListener('change', () => loadEmails(daySelect.value));
+  searchBox.addEventListener('input', debounce(applySearch, 150));
 
-  async function loadEmails(days) {
-    emailContainer.style.display = 'none';
-    loader.style.display = 'block';
-    try {
-      const response = await fetch(`/summary?days=${days}`, {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (response.status === 401) { window.location.href = "/login"; return; }
-      const data = await response.json();
-      renderEmails(data.emails);
-    } catch (error) {
-      emailContainer.innerHTML = `<div class="empty-state"><h5>Error loading emails</h5><p>${error.message}</p></div>`;
-    } finally {
-      loader.style.display = 'none';
-      emailContainer.style.display = 'block';
+  async function loadEmails(days){
+    try{
+      const res = await fetch(`/summary?days=${encodeURIComponent(days)}`, { headers:{'Accept':'application/json'},  credentials: "include" });
+      if(res.status === 401){ window.location.href='/login'; return; }
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      renderEmails(Array.isArray(data.emails) ? data.emails : []);
+      applySearch(); // keep search filter applied after refresh
+    }catch(err){
+      showToast(`Failed to load emails: ${err.message}`, true);
+      renderEmails([]);
     }
   }
 
-  function renderEmails(emails) {
-    if (!emails || emails.length === 0) {
-      emailContainer.innerHTML = `
-        <div class="empty-state">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10" stroke-width="2" />
-            <path stroke-width="2" d="M8 15s.5-1 4-1 4 1 4 1M9 9h.01M15 9h.01"/>
-          </svg>
-          <h5 class="fw-semibold">No emails for this range.</h5>
-          <p>Try changing the filter above.</p>
-        </div>`;
+  function renderEmails(emails){
+    if(!emails || emails.length === 0){
+      list.innerHTML = `
+      <div class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+        <h3>No Emails Found</h3>
+        <p>Try adjusting your search or filter settings</p>
+      </div>`;
       return;
     }
-    emailContainer.innerHTML = emails.map(email => `
-      <div class="email-card">
-        <div class="email-header">${escapeHtml(email.from)} &lt;${escapeHtml(email.from)}&gt;</div>
-        <div class="email-meta">${escapeHtml(email.date)}</div>
-        <div class="email-subject">${escapeHtml(email.subject)}</div>
-        <div class="email-body">${escapeHtml(email.body)}</div>
-        ${email.thread_id ? `
-          <a href="https://mail.google.com/mail/u/${encodeURIComponent(email.user_email)}/#all/${encodeURIComponent(email.thread_id)}" target="_blank" class="btn-open-gmail">Open in Gmail</a>
-        ` : ''}
-      </div>
-    `).join('');
+    list.innerHTML = emails.map(e => cardHTML(e)).join('');
   }
 
-  function escapeHtml(text) {
-    if (!text) return '';
-    return text.replace(/&/g, "&amp;")
-               .replace(/</g, "&lt;")
-               .replace(/>/g, "&gt;")
-               .replace(/"/g, "&quot;")
-               .replace(/'/g, "&#039;");
+  function cardHTML(e) {
+    const from = s(e.from) || 'Unknown';
+    const date = s(e.date || '');
+    const subject = s(e.subject || '(no subject)');
+    const body = s(e.body || '');
+    const userEmail = encodeURIComponent(e.user_email || '0');
+    const threadId = e.thread_id ? encodeURIComponent(e.thread_id) : null;
+    const initial = from.trim().charAt(0).toUpperCase() || 'U';
+
+    return `
+      <div class="email-card ${e.is_unread ? 'unread' : ''}" data-search="${(from+' '+subject+' '+body).toLowerCase()}">
+        <div class="email-header">
+          <div class="avatar">${initial}</div>
+          <div class="email-meta">
+            <div class="email-top">
+              <div class="sender">${from}</div>
+              <div class="email-date">${date}</div>
+            </div>
+            <div class="email-tags">
+              ${e.is_important ? '<span class="tag important">Important</span>' : ''}
+              ${e.has_attachment ? '<span class="tag attachment">Attachment</span>' : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="email-content">
+          <h3 class="email-subject">${subject}</h3>
+          <div class="email-preview" id="preview-${e.id}">${body}</div>
+        </div>
+
+        <div class="email-actions">
+          ${threadId ? `
+          <a class="btn btn-primary" target="_blank" href="https://mail.google.com/mail/u/${userEmail}/#all/${threadId}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            Open in Gmail
+          </a>` : ''}
+          <button class="btn btn-outline toggle-preview" onclick="togglePreview('preview-${e.id}')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 7l10 10M7 17L17 7"/>
+            </svg>
+            Show More
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Add this function for preview toggle
+  function togglePreview(id) {
+    const preview = document.getElementById(id);
+    const btn = preview.closest('.email-card').querySelector('.toggle-preview');
+    preview.classList.toggle('expanded');
+    btn.innerHTML = preview.classList.contains('expanded') ?
+      `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+         <path d="M7 7l10 10M7 17L17 7"/>
+       </svg> Show Less` :
+      `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+         <path d="M7 7l10 10M7 17L17 7"/>
+       </svg> Show More`;
+  }
+
+  function applySearch(){
+    const q = searchBox.value.trim().toLowerCase();
+    const cards = [...list.querySelectorAll('.email-card')];
+    if(!q){ cards.forEach(c=>c.style.display=''); return; }
+    cards.forEach(c=>{
+      const hay = c.getAttribute('data-search') || '';
+      c.style.display = hay.includes(q) ? '' : 'none';
+    });
+  }
+
+  function s(text){
+    return String(text || '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+  }
+
+  function showToast(msg, err=false){
+    toast.textContent = msg; toast.classList.toggle('error', !!err);
+    toast.style.display = 'block'; setTimeout(()=>toast.style.display='none', 3000);
+  }
+  function debounce(fn, delay=150){
+    let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), delay); };
   }
 </script>
 {% endblock %}
